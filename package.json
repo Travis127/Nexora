@@ -1,0 +1,9 @@
+{
+  "name": "nexora-branding-preview",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Upload a shop photo and get an AI-generated preview of new branding applied to it.",
+  "dependencies": {
+    "openai": "^4.0.0"
+  }
+}

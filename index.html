@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>See Your Branding — Nexora</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --forest:#0a8f5f; --mint:#7fe6b8; --ink:#08090a; --white:#fff;
+    --gray-300:#cfd3ce; --gray-500:#9aa19b; --radius:16px; --radius-pill:999px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--ink); color:var(--white);
+    font-family:"Manrope",sans-serif; min-height:100vh;
+    display:flex; flex-direction:column; align-items:center; padding:3rem 1.25rem 5rem;
+  }
+  h1,h2{ font-family:"Space Grotesk",sans-serif; font-weight:700; margin:0; }
+  .logo{ font-family:"Space Grotesk",sans-serif; font-weight:700; font-size:1.1rem; margin-bottom:2.5rem; }
+  .logo span{ color:var(--mint); }
+  .card{
+    width:100%; max-width:640px; background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.1); border-radius:var(--radius);
+    padding:2rem; margin-bottom:1.5rem;
+  }
+  h1{ font-size:clamp(1.7rem,4vw,2.4rem); line-height:1.15; margin-bottom:.5rem; }
+  .subtitle{ color:var(--gray-300); font-size:1rem; margin-bottom:2rem; line-height:1.5; }
+  label{ display:block; font-weight:700; font-size:.85rem; letter-spacing:.02em; margin-bottom:.6rem; }
+  .upload-zone{
+    border:2px dashed rgba(255,255,255,.2); border-radius:var(--radius);
+    padding:2rem; text-align:center; cursor:pointer; transition:border-color .2s;
+    margin-bottom:1.5rem; position:relative; overflow:hidden;
+  }
+  .upload-zone:hover{ border-color:var(--mint); }
+  .upload-zone input{ position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .upload-zone img{ max-width:100%; max-height:220px; border-radius:calc(var(--radius) - 6px); display:none; }
+  .upload-zone .hint{ color:var(--gray-500); font-size:.9rem; }
+  textarea{
+    width:100%; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.15);
+    border-radius:calc(var(--radius) - 6px); color:var(--white); font-family:inherit;
+    font-size:1rem; padding:.85rem 1rem; resize:vertical; min-height:90px; margin-bottom:1.5rem;
+  }
+  textarea:focus{ outline:none; border-color:var(--mint); }
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
+    width:100%; padding:.95rem 1.5rem; border-radius:var(--radius-pill); border:none;
+    background:var(--forest); color:var(--white); font-family:inherit; font-weight:700;
+    font-size:1rem; cursor:pointer; transition:background .2s;
+  }
+  .btn:hover:not(:disabled){ background:#06713f; }
+  .btn:disabled{ opacity:.6; cursor:not-allowed; }
+  .spinner{
+    width:16px; height:16px; border:2px solid rgba(255,255,255,.4);
+    border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; display:none;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .error{ color:#ff8a8a; font-size:.9rem; margin-top:1rem; display:none; }
+  .result{ display:none; }
+  .result h2{ font-size:1.3rem; margin-bottom:1rem; }
+  .result img{ width:100%; border-radius:calc(var(--radius) - 6px); display:block; }
+  .note{ color:var(--gray-500); font-size:.8rem; margin-top:1rem; line-height:1.5; }
+</style>
+</head>
+<body>
+
+  <div class="logo">Nex<span>ora</span></div>
+
+  <div class="card">
+    <h1>See your shop, rebranded.</h1>
+    <p class="subtitle">Upload a photo of your storefront and describe the branding you're picturing — sign colors, wordmark, style. We'll generate a preview of what it could look like.</p>
+
+    <form id="brandingForm">
+      <label for="photoInput">Photo of your shop or storefront</label>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="photoInput" accept="image/*">
+        <img id="preview" alt="">
+        <div class="hint" id="uploadHint">Click to choose a photo, or drag one here</div>
+      </div>
+
+      <label for="description">Describe the branding you want to see</label>
+      <textarea id="description" placeholder="e.g. A forest green sign above the entrance with our name 'Nexora' in white, and a mint green awning"></textarea>
+
+      <button type="submit" class="btn" id="submitBtn">
+        <span class="spinner" id="spinner"></span>
+        <span id="btnLabel">Generate preview</span>
+      </button>
+
+      <p class="error" id="errorMsg"></p>
+    </form>
+
+    <div class="result" id="resultBlock">
+      <h2>Here's the preview</h2>
+      <img id="resultImg" alt="Generated branding preview">
+      <p class="note">AI-generated preview for concept purposes — not a guaranteed final production design.</p>
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var photoInput = document.getElementById("photoInput");
+  var preview = document.getElementById("preview");
+  var uploadHint = document.getElementById("uploadHint");
+  var form = document.getElementById("brandingForm");
+  var submitBtn = document.getElementById("submitBtn");
+  var spinner = document.getElementById("spinner");
+  var btnLabel = document.getElementById("btnLabel");
+  var errorMsg = document.getElementById("errorMsg");
+  var resultBlock = document.getElementById("resultBlock");
+  var resultImg = document.getElementById("resultImg");
+
+  var photoDataUrl = null;
+
+  photoInput.addEventListener("change", function () {
+    var file = photoInput.files && photoInput.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      photoDataUrl = e.target.result;
+      preview.src = photoDataUrl;
+      preview.style.display = "block";
+      uploadHint.style.display = "none";
+    };
+    reader.readAsDataURL(file);
+  });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    errorMsg.style.display = "none";
+    resultBlock.style.display = "none";
+
+    if (!photoDataUrl) {
+      errorMsg.textContent = "Please choose a photo first.";
+      errorMsg.style.display = "block";
+      return;
+    }
+    var description = document.getElementById("description").value.trim();
+    if (!description) {
+      errorMsg.textContent = "Please describe the branding you want to see.";
+      errorMsg.style.display = "block";
+      return;
+    }
+
+    submitBtn.disabled = true;
+    spinner.style.display = "inline-block";
+    btnLabel.textContent = "Generating… this can take up to a minute";
+
+    fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: photoDataUrl, description: description }),
+    })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) throw new Error(data.error || "Something went wrong.");
+          return data;
+        });
+      })
+      .then(function (data) {
+        resultImg.src = data.image;
+        resultBlock.style.display = "block";
+        resultBlock.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      })
+      .catch(function (err) {
+        errorMsg.textContent = err.message || "Something went wrong. Please try again.";
+        errorMsg.style.display = "block";
+      })
+      .finally(function () {
+        submitBtn.disabled = false;
+        spinner.style.display = "none";
+        btnLabel.textContent = "Generate preview";
+      });
+  });
+})();
+</script>
+</body>
+</html>
